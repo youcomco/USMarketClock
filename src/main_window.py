@@ -88,6 +88,7 @@ class MarketClockWindow(QWidget):
         self.status_dot.setFixedWidth(14)
         self.status_lbl = QLabel("در حال بارگذاری...")
         self.status_lbl.setFont(QFont("Vazirmatn", 8, QFont.Weight.DemiBold))
+        self.status_lbl.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
 
         self.tz_btn = QPushButton()
         self.tz_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -123,7 +124,9 @@ class MarketClockWindow(QWidget):
         # نوار هشدار تعطیلات / تعطیلی زودهنگام
         self.alert_lbl = QLabel("")
         self.alert_lbl.setFont(QFont("Vazirmatn", 8))
-        self.alert_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.alert_lbl.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.alert_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.alert_lbl.setWordWrap(True)
         self.alert_lbl.hide()
         root.addWidget(self.alert_lbl)
 
@@ -132,8 +135,12 @@ class MarketClockWindow(QWidget):
         footer.setDirection(QHBoxLayout.Direction.RightToLeft)
         self.news_lbl = QLabel("")
         self.news_lbl.setFont(QFont("Vazirmatn", 7))
+        self.news_lbl.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.news_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.sync_lbl = QLabel(self._sync_status)
         self.sync_lbl.setFont(QFont("Vazirmatn", 7))
+        self.sync_lbl.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.sync_lbl.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         footer.addWidget(self.news_lbl, 1)
         footer.addWidget(self.sync_lbl)
         root.addLayout(footer)

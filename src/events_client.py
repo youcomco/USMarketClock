@@ -57,7 +57,8 @@ class EventsFetchWorker(QThread):
                 json.dumps(payload, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
-            stamp = str(payload.get("updated_at", ""))[:16].replace("T", " ")
-            self.finished_ok.emit(payload, f"به‌روز شد ({stamp} UTC)")
+            raw_ts = str(payload.get("updated_at", ""))
+            stamp = raw_ts[5:16].replace("T", " ") if len(raw_ts) >= 16 else raw_ts
+            self.finished_ok.emit(payload, f"آپدیت: \u2066{stamp} UTC\u2069")
         except Exception as exc:
             self.failed.emit(f"آفلاین (کش محلی) — خطا: {type(exc).__name__}")
