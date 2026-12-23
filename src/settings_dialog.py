@@ -74,7 +74,7 @@ class SettingsDialog(QDialog):
 
         self.url_edit = QLineEdit(str(self._settings.get("events_url", "")))
         self.url_edit.setPlaceholderText(
-            "https://raw.githubusercontent.com/yousefeshoon/USMarketClock/main/data/events.json"
+            "https://raw.githubusercontent.com/youcomco/USMarketClock/main/data/events.json"
         )
         self.url_edit.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
 
@@ -135,3 +135,6 @@ class SettingsDialog(QDialog):
     def _save_and_close(self) -> None:
         self.settings_changed.emit(self._collect())
         self.accept()
+
+
+# END OF settings_dialog.py

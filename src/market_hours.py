@@ -42,6 +42,11 @@ def _utc(d: date, t: time, tz: ZoneInfo) -> datetime:
     return datetime.combine(d, t, tzinfo=tz).astimezone(timezone.utc)
 
 
+def _clean_early_name(name: str) -> str:
+    cleaned = name.replace("(تعطیلی زودهنگام)", "").replace("تعطیلی زودهنگام", "")
+    return " ".join(cleaned.split()).strip(" -—:")
+
+
 def _easter_sunday(year: int) -> date:
     a, b, c = year % 19, year // 100, year % 100
     d, e = b // 4, b % 4
@@ -201,7 +206,13 @@ def build_sessions(
             ny_segs.append(SessionSegment(c_reg[0], c_reg[1], "regular"))
             ny_range = _fmt_range(reg_s, reg_e, tz)
             if close_t < time(16, 0):
-                ny_note = f"تعطیلی زودهنگام ({note}) — \u2066{reg_e.astimezone(tz).strftime('%H:%M')}\u2069"
+                label_note = _clean_early_name(note)
+                t_close = reg_e.astimezone(tz).strftime("%H:%M")
+                ny_note = (
+                    f"تعطیلی زودهنگام ({label_note}) — \u2066{t_close}\u2069"
+                    if label_note
+                    else f"تعطیلی زودهنگام — \u2066{t_close}\u2069"
+                )
         if show_extended:
             for kind, s_t, e_t in (("pre", pre_s, reg_s), ("after", reg_e, aft_e)):
                 c_ext = _clip_to_window(s_t, e_t, ws, we)
@@ -243,8 +254,10 @@ def _fmt_countdown(delta: timedelta) -> str:
     h, m = divmod(max(0, int(delta.total_seconds() // 60)), 60)
     if h >= 24:
         days, rem_h = divmod(h, 24)
-        return f"{days} روز و {rem_h} ساعت"
-    return f"{h} ساعت و {m} دقیقه" if h > 0 else f"{m} دقیقه"
+        return f"{days} روز و {rem_h} ساعت" if rem_h > 0 else f"{days} روز"
+    if h > 0:
+        return f"{h} ساعت و {m} دقیقه" if m > 0 else f"{h} ساعت"
+    return f"{m} دقیقه"
 
 
 def _upcoming_holiday_alert(ny_today: date, tz: ZoneInfo, overrides: list[dict[str, Any]] | None = None) -> str:
@@ -256,8 +269,10 @@ def _upcoming_holiday_alert(ny_today: date, tz: ZoneInfo, overrides: list[dict[s
         when = "فردا" if offset == 1 else f"{offset} روز آینده"
         if cand in early:
             name, ct = early[cand]
+            label_name = _clean_early_name(name)
             t_local = _utc(cand, ct, TZ_NY).astimezone(tz).strftime("%H:%M")
-            return f"⚠ {when} (\u2066{cand.strftime('%Y/%m/%d')}\u2069): تعطیلی زودهنگام — {name} (\u2066{t_local}\u2069)"
+            suffix = f" — {label_name}" if label_name else ""
+            return f"⚠ {when} (\u2066{cand.strftime('%Y/%m/%d')}\u2069): تعطیلی زودهنگام{suffix} (\u2066{t_local}\u2069)"
         if cand in hols:
             return f"⚠ {when} (\u2066{cand.strftime('%Y/%m/%d')}\u2069): تعطیل رسمی — {hols[cand]}"
     return ""
@@ -270,7 +285,10 @@ def get_market_status(now_utc: datetime, tz_name: str, overrides: list[dict[str,
     if is_open and close_t is not None:
         pre_s, reg_s, reg_e = _utc(ny_today, time(4, 0), TZ_NY), _utc(ny_today, time(9, 30), TZ_NY), _utc(ny_today, close_t, TZ_NY)
         aft_e = _utc(ny_today, time(17, 0) if close_t < time(16, 0) else time(20, 0), TZ_NY)
-        today_alert = f"امروز تعطیلی زودهنگام: {note} (\u2066{reg_e.astimezone(tz).strftime('%H:%M')}\u2069)" if close_t < time(16, 0) else ""
+        label_note = _clean_early_name(note)
+        t_close = reg_e.astimezone(tz).strftime("%H:%M")
+        suffix = f" — {label_note}" if label_note else ""
+        today_alert = f"امروز تعطیلی زودهنگام{suffix} (\u2066{t_close}\u2069)" if close_t < time(16, 0) else ""
         if pre_s <= now_utc < reg_s:
             return {"text": f"پیش‌بازار | بازگشایی تا {_fmt_countdown(reg_s - now_utc)}", "level": "warn", "alert": today_alert or _upcoming_holiday_alert(ny_today, tz, overrides)}
         if reg_s <= now_utc < reg_e:
