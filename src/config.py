@@ -9,6 +9,14 @@ from typing import Any
 APP_NAME = "USMarketClock"
 REG_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
+AVAILABLE_SESSIONS: list[tuple[str, str]] = [
+    ("ny", "New York (بورس آمریکا)"),
+    ("london", "London (بورس لندن)"),
+    ("tokyo", "Tokyo (بورس توکیو)"),
+    ("cme", "CME Globex (فیوچرز)"),
+]
+DEFAULT_VISIBLE_SESSIONS: list[str] = [key for key, _ in AVAILABLE_SESSIONS]
+
 
 def get_base_dir() -> Path:
     if getattr(sys, "frozen", False):
@@ -89,7 +97,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "opacity": 88,              # 30..100
     "always_on_top": True,
     "show_extended": True,
-    "show_global_sessions": True,
+    "visible_sessions": list(DEFAULT_VISIBLE_SESSIONS),
     "show_news_markers": True,
     "auto_start": False,
     "events_url": "",           # آدرس raw.githubusercontent.com فایل events.json خودت
@@ -102,13 +110,34 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 
 def load_settings() -> dict[str, Any]:
     data = dict(DEFAULT_SETTINGS)
+    data["visible_sessions"] = list(DEFAULT_VISIBLE_SESSIONS)
+    loaded: dict[str, Any] = {}
     if SETTINGS_PATH.exists():
         try:
-            loaded = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                data.update(loaded)
+            raw = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                loaded = raw
+                data.update(raw)
         except Exception:
             pass
+
+    # انتقال تنظیم قدیمی show_global_sessions به ساختار جدید visible_sessions
+    if "visible_sessions" not in loaded and "show_global_sessions" in loaded:
+        data["visible_sessions"] = (
+            list(DEFAULT_VISIBLE_SESSIONS)
+            if loaded.get("show_global_sessions", True)
+            else ["ny"]
+        )
+
+    raw_sessions = data.get("visible_sessions")
+    if isinstance(raw_sessions, list):
+        selected = {k for k in raw_sessions if isinstance(k, str)}
+        cleaned = [k for k in DEFAULT_VISIBLE_SESSIONS if k in selected]
+    else:
+        cleaned = list(DEFAULT_VISIBLE_SESSIONS)
+    data["visible_sessions"] = cleaned or ["ny"]
+    data.pop("show_global_sessions", None)
+
     if data["theme"] not in THEMES:
         data["theme"] = "glass_dark"
     return data
@@ -149,3 +178,6 @@ def set_windows_autostart(enabled: bool) -> tuple[bool, str]:
         return True, "تنظیم استارتاپ ذخیره شد."
     except Exception as exc:
         return False, f"خطا در ثبت استارتاپ ویندوز: {exc}"
+
+
+# END OF config.py

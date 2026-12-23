@@ -16,7 +16,13 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from .config import THEMES, load_settings, save_settings, set_windows_autostart
+from .config import (
+    DEFAULT_VISIBLE_SESSIONS,
+    THEMES,
+    load_settings,
+    save_settings,
+    set_windows_autostart,
+)
 from .events_client import EventsFetchWorker, load_local_events
 from .market_hours import build_sessions, get_events_for_window, get_market_status
 from .settings_dialog import SettingsDialog
@@ -49,7 +55,7 @@ class MarketClockWindow(QWidget):
 
         self._apply_window_flags()
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.setFixedWidth(480)
+        self.setFixedWidth(500)
         self.move(int(self.settings.get("pos_x", 120)), int(self.settings.get("pos_y", 120)))
 
         self._build_ui()
@@ -134,11 +140,11 @@ class MarketClockWindow(QWidget):
         footer = QHBoxLayout()
         footer.setDirection(QHBoxLayout.Direction.RightToLeft)
         self.news_lbl = QLabel("")
-        self.news_lbl.setFont(QFont("Vazirmatn", 7))
+        self.news_lbl.setFont(QFont("Vazirmatn", 8))
         self.news_lbl.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.news_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.sync_lbl = QLabel(self._sync_status)
-        self.sync_lbl.setFont(QFont("Vazirmatn", 7))
+        self.sync_lbl.setFont(QFont("Vazirmatn", 8))
         self.sync_lbl.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.sync_lbl.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         footer.addWidget(self.news_lbl, 1)
@@ -240,11 +246,12 @@ class MarketClockWindow(QWidget):
         else:
             self.alert_lbl.hide()
 
+        visible_sessions = self.settings.get("visible_sessions", DEFAULT_VISIBLE_SESSIONS)
         rows, now_frac, ticks = build_sessions(
             now_utc=now_utc,
             tz_name=tz_name,
             show_extended=bool(self.settings.get("show_extended", True)),
-            show_global=bool(self.settings.get("show_global_sessions", True)),
+            visible_sessions=visible_sessions,
             overrides=overrides,
         )
         axis_events, next_news = get_events_for_window(now_utc, tz_name, events)
@@ -259,7 +266,11 @@ class MarketClockWindow(QWidget):
             theme=t,
             show_events=bool(self.settings.get("show_news_markers", True)),
         )
+        layout = self.layout()
+        if layout is not None:
+            layout.activate()
         self.adjustSize()
+        self.update()
 
     def toggle_timezone(self) -> None:
         cur = self.settings.get("timezone", "Asia/Tehran")
@@ -292,18 +303,26 @@ class MarketClockWindow(QWidget):
         self.sync_lbl.setText(msg)
 
     def open_settings(self) -> None:
-        old_top = self.settings.get("always_on_top", True)
-        old_start = self.settings.get("auto_start", False)
+        backup = dict(self.settings)
+        backup["visible_sessions"] = list(
+            backup.get("visible_sessions", DEFAULT_VISIBLE_SESSIONS)
+        )
+        old_top = backup.get("always_on_top", True)
+        old_start = backup.get("auto_start", False)
         dlg = SettingsDialog(self.settings, self)
         dlg.settings_changed.connect(self._on_settings_live)
         if dlg.exec():
             save_settings(self.settings)
-            if self.settings["always_on_top"] != old_top:
+            if self.settings.get("always_on_top", True) != old_top:
                 self._apply_window_flags()
                 self.show()
-            if self.settings["auto_start"] != old_start:
+            if self.settings.get("auto_start", False) != old_start:
                 set_windows_autostart(bool(self.settings["auto_start"]))
             self.fetch_events_async()
+        else:
+            self.settings = backup
+            self._apply_styles()
+            self.refresh_ui()
 
     def _on_settings_live(self, new_settings: dict[str, Any]) -> None:
         self.settings.update(new_settings)
@@ -325,3 +344,6 @@ class MarketClockWindow(QWidget):
             self.settings["pos_x"] = self.x()
             self.settings["pos_y"] = self.y()
             save_settings(self.settings)
+
+
+# END OF main_window.py
