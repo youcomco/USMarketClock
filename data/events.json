@@ -1,0 +1,23 @@
+{
+  "updated_at": "2026-12-23T00:00:00Z",
+  "source": "seed",
+  "holiday_overrides": [
+    {
+      "date": "2026-12-24",
+      "name": "شب کریسمس (تعطیلی زودهنگام)",
+      "type": "early_close",
+      "close_et": "13:00"
+    },
+    {
+      "date": "2026-12-25",
+      "name": "روز کریسمس",
+      "type": "closed"
+    },
+    {
+      "date": "2027-01-01",
+      "name": "سال نو میلادی",
+      "type": "closed"
+    }
+  ],
+  "events": []
+}
